@@ -1,0 +1,345 @@
+// Support Triage AI Agent - Database Schema
+// Prisma schema for PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// USER & AUTH MODELS (Better Auth integration)
+// ============================================
+
+// Better Auth models - must be included for auth to work
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  token        String   @unique
+  expiresAt    DateTime
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+  @@index([userId])
+  @@index([token])
+}
+
+model Account {
+  id           String   @id @default(cuid())
+  userId       String
+  accountId    String
+  providerId   String
+  accessToken  String?
+  refreshToken String?
+  idToken      String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  password     String?
+  scope        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@map("accounts")
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([identifier, value])
+  @@map("verifications")
+}
+
+// Application User model - extends Better Auth
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  role          UserRole  @default(AGENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Better Auth relations
+  sessions      Session[]
+  accounts      Account[]
+
+  // Application relations
+  assignedTickets     Ticket[]        @relation("AssignedTickets")
+  draftReplies        DraftReply[]    @relation("DraftReplyAuthor")
+  reviewedDraftReplies DraftReply[]   @relation("DraftReplyReviewer")
+  ticketEvents        TicketEvent[]
+  auditLogs           AuditLog[]
+  queues              Queue[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  AGENT
+  SUPERVISOR
+}
+
+// ============================================
+// TICKET MODELS
+// ============================================
+
+model Ticket {
+  id              String        @id @default(cuid())
+  externalId      String?       @unique // Freshdesk ticket ID
+  source          TicketSource
+  status          TicketStatus  @default(NEW)
+  priority        TicketPriority @default(MEDIUM)
+
+  // Content
+  subject         String
+  description     String
+  customerEmail   String
+  customerName    String?
+
+  // AI Analysis Results
+  intent          String?       // e.g., "billing", "bug", "account"
+  intentConfidence Float?
+  sentiment       String?       // "positive", "neutral", "negative"
+  sentimentScore  Float?        // 0-1 scale
+  priorityScore   Int?          // Computed priority score (0-100)
+
+  // Routing
+  assignedToId    String?
+  queueId         String?
+  isEscalated     Boolean       @default(false)
+
+  // Timestamps
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+
+  // SLA
+  slaDueAt        DateTime?
+  slaBreached     Boolean       @default(false)
+
+  // Relations
+  assignedTo      User?         @relation("AssignedTickets", fields: [assignedToId], references: [id])
+  queue           Queue?        @relation(fields: [queueId], references: [id])
+  events          TicketEvent[]
+  draftReplies    DraftReply[]
+  conversation    ConversationEntry[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([customerEmail])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+enum TicketSource {
+  EMAIL
+  SLACK
+  FRESHDESK
+  WEB_FORM
+  API
+}
+
+enum TicketStatus {
+  NEW
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+  ESCALATED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// ============================================
+// CONVERSATION / THREAD MODELS
+// ============================================
+
+model ConversationEntry {
+  id          String      @id @default(cuid())
+  ticketId    String
+  author      String      // "customer" or "agent" or "ai"
+  content     String
+  isInternal  Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  ticket      Ticket      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("conversation_entries")
+}
+
+// ============================================
+// DRAFT REPLY MODELS (HITL Workflow)
+// ============================================
+
+model DraftReply {
+  id              String          @id @default(cuid())
+  ticketId        String
+  authorId        String          // AI or User who created draft
+
+  content         String
+  confidence      Float           // AI confidence score
+  status          DraftStatus     @default(PENDING)
+
+  // HITL fields
+  editedContent   String?         // If agent edited before sending
+  rejectionReason String?         // If rejected
+  reviewedById    String?
+  reviewedAt      DateTime?
+
+  // Actions
+  sentAt          DateTime?
+  action          String?         // What action was taken
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  ticket          Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author          User            @relation("DraftReplyAuthor", fields: [authorId], references: [id])
+  reviewedBy      User?           @relation("DraftReplyReviewer", fields: [reviewedById], references: [id])
+
+  @@map("draft_replies")
+}
+
+enum DraftStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EDITED
+  EXPIRED
+}
+
+// ============================================
+// TICKET EVENTS / AUDIT TRAIL
+// ============================================
+
+model TicketEvent {
+  id          String        @id @default(cuid())
+  ticketId    String
+  userId      String?
+
+  eventType   EventType
+  description String
+  metadata    Json?
+
+  createdAt   DateTime      @default(now())
+
+  ticket      Ticket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user        User?         @relation(fields: [userId], references: [id])
+
+  @@map("ticket_events")
+}
+
+enum EventType {
+  CREATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  ASSIGNED
+  ESCALATED
+  DEESCALATED
+  REPLY_DRAFTED
+  REPLY_APPROVED
+  REPLY_REJECTED
+  REPLY_SENT
+  RESOLVED
+  REOPENED
+  SLABREACH
+  AI_ANALYSIS_COMPLETE
+}
+
+// ============================================
+// QUEUES / ROUTING MODELS
+// ============================================
+
+model Queue {
+  id              String    @id @default(cuid())
+  name            String    @unique
+  description     String?
+  intentFilter    String[]  // List of intents that route here
+  minPriority     Int       @default(0)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tickets         Ticket[]
+  agents          User[]
+
+  @@map("queues")
+}
+
+// ============================================
+// SLA CONFIGURATION
+// ============================================
+
+model SlaConfig {
+  id              String    @id @default(cuid())
+  name            String    @unique
+  priority        TicketPriority @unique
+  responseHours   Int       // Hours for first response
+  resolutionHours Int       // Hours for resolution
+
+  @@map("sla_configs")
+}
+
+// ============================================
+// AUDIT LOG (System-wide)
+// ============================================
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String
+  oldValue    Json?
+  newValue    Json?
+  ipAddress   String?
+  userAgent   String?
+
+  createdAt   DateTime  @default(now())
+
+  user        User?     @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ============================================
+// INTEGRATION SETTINGS
+// ============================================
+
+model IntegrationConfig {
+  id          String    @id @default(cuid())
+  provider    String    @unique // "freshdesk", "slack", "gmail"
+  config      Json      // Encrypted config stored as JSON
+  isActive    Boolean   @default(true)
+  lastSyncAt  DateTime?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("integration_configs")
+}
