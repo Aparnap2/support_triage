@@ -1,297 +1,217 @@
-<LeftMouse>Here’s a **detailed, research-backed deep dive** into **Project #2: AI-Driven Customer Support Triage & Resolution Agent** — with purpose, value, real use cases, features, metrics, and how you can build it so it *makes portfolio impact and real business trust*.
+SUPPORTOPS AI — Autonomous Support & Customer Ops AI Intern
+1. One-Line Definition
 
----
+SupportOps AI is a proactive, context-aware agent that autonomously triages, resolves, and escalates customer support tickets while learning from interactions over time with minimal supervision.
 
-# **PROJECT #2 — AI-Driven Support Triage & Resolution Agent**
+2. ICP (Locked)
 
-## **Why This Is a High-Value Portfolio Project**
+Primary ICP
 
-AI customer support agents are *actually transforming support operations* across companies because they solve real business problems that matter:
+Technical founders and small support teams at SaaS & tech startups
 
-* **Faster ticket routing and prioritization**
-* **Better customer experience (CX)**
-* **Reduced manual workload and burnout**
-* **More consistent, accurate handling of tickets**
-* **Proactive escalation when urgent tickets appear** ([domo.com][1])
+Teams with ticket volumes that outgrow human capacity
 
-Traditional manual triage is slow, error-prone, and inconsistent — especially at scale. AI can instantly categorize, prioritize, and route tickets, increasing efficiency and satisfaction. ([SentiSum][2])
+Founders who want 24/7 automated support without hiring a full support team
 
-**This project is not a “chatbot project.”**
-It’s a **workflow automation + agentic AI system** that can:
+Pain Reality
 
-* Ingest support tickets from multiple channels
-* Interpret intent, urgency, sentiment
-* Route or escalate based on business rules
-* Draft (or auto-send) replies with HITL approval
-* Provide explainable decisions
+Manual ticket handling kills productivity
 
-This clearly demonstrates **multi-source integration, reasoning, and action** — exactly what enterprise customers and investors value.
+Context switching between systems (CRM, billing, logs) is expensive
 
----
+Standard automation does not reason across contexts or act autonomously
 
-# **TOP-LEVEL VALUE FRAME (For Portfolio / Demo)**
+3. Problem Statement
 
-**Project Title:**
-AI Support Triage & Resolution Agent (Agentic Workflow + HITL)
+Most customer support solutions are reactive and script-based. SupportOps AI replaces that with proactive, multi-step reasoning agents that understand intent, context, and history and can take action across systems (CRM, billing, product logs). This is consistent with how agentic AI is transforming support: agentic systems can “take ownership of the customer’s goal and autonomously execute the entire resolution process.”
 
-**Targeted Pain:**
-Support teams spend hours manually reading, tagging, and routing tickets — slowing down customer satisfaction and burning out teams.
+4. Product Objectives
 
-**Outcome Promise:**
-Scale support operations without adding headcount, reduce response time, and elevate customer satisfaction via proactive AI.
+Must deliver:
 
-**Measurable Impact (from industry evidence):**
+Autonomous triage
 
-* AI can categorize and route tickets **orders of magnitude faster** than manual workflows. ([V7 Labs][3])
-* Prioritization based on **urgency and sentiment** ensures critical issues get answered faster. ([Twig][4])
-* AI agents can handle large portions of routine responses, allowing humans to focus on complex issues. ([domo.com][1])
+Semantic understanding of tickets
 
----
+Proactive resolution suggestions
 
-# **CORE FEATURES / SOPs YOU MUST BUILD**
+Automation across toolchains
 
-You can think of this project as primarily **agentic workflow automation** with several SOPs underneath.
+Escalation & HITL gating
 
----
+Trend discovery and early warnings
 
-## **SOP-SUPPORT-001 — Ticket Ingestion & Normalization**
+Non-Goals:
 
-**Purpose:**
-Receive tickets from channels (email, Slack, helpdesk, web form).
+Rule-only bots
 
-**Meta Logic**
+Simple FAQ responders
 
-* Normalize structure: `{text, metadata, source, customer_id}`
-* Assign initial timestamp/state
+Standalone UI without action linkage
 
-**Output:**
-Clean event into the event store
+5. Feature Breakdown
+A. Perception & Intake
 
----
+Multi-channel ingestion: email, helpdesk APIs
 
-## **SOP-SUPPORT-002 — Ticket Intent & Sentiment Analysis**
+NLP intent + entity extraction
 
-**Purpose:**
-Determine intent (billing, bug, account issues) and sentiment (negative/urgent).
+Sentiment analysis
 
-**Decision Logic:**
+Conversation context building
 
-1. NLP parse text
-2. Intent classification
-3. Sentiment score
-4. Attach tags `intent`, `sentiment`, `priorityScore`
+B. Reasoning & Prioritization
 
-> Outcome: For each ticket, you now know *what it is* and *how urgent it feels*. ([domo.com][1])
+Customer value scoring
 
----
+SLA urgency calculation
 
-## **SOP-SUPPORT-003 — Automated Triage & Routing**
+Contextual intent grouping
 
-**Purpose:**
-Route tickets to the correct specialist, queue, or escalation channel.
+Historical pattern matching
 
-**Decision Logic:**
-Inputs: `{intent, sentiment, priorityScore}`
-Rules:
+C. Execution
 
-* If `priorityScore > X` → escalate IMMEDIATELY
-* Map intent → queue
-* If missing routing metadata → escalate for HITL
+Generate replies + send
 
-> Benefits: Eliminates manual queue sorting, reduces misrouted tickets. ([Help Scout][5])
+Update CRM / ticketing system
 
-Outputs:
+Auto-close simple tickets
 
-* Assigned queue
-* Recommended assignee
-* Escalation if ambiguous
+Escalate complex tickets
 
----
+Generate internal tasks (bug reports, product issues)
 
-## **SOP-SUPPORT-004 — Draft Reply Generation (Auto/Manual)**
+D. Learning & Memory
 
-**Purpose:**
-Generate a reply draft based on context and history (highest-confidence actions first).
+Persist outcomes
 
-**Decision Logic:**
+Improve intent models
 
-1. Fetch history from CRM
-2. Summarize previous threads
-3. Generate draft reply via LLM
-4. If confidence ≥ threshold → present as suggested reply
-5. If high severity → escalate instead of auto-sends
+Reduce need for HITL over time
 
-**HITL Logic Required**
+6. Architecture Overview
+[Email/Helpdesk]
+        ↓
+[Ingestion Service]
+        ↓
+[Agent Orchestrator (LangGraph)]
+        ↓
+ ┌────────────────────────────────┐
+ │  Context Stores                │
+ │  - Redis Cache                 │
+ │  - PGVector Embeddings         │
+ │  - Neo4j/Graphiti Relationships│
+ └────────────────────────────────┘
+        ↓
+[Execution APIs]
+        ↓
+[CRM / Ticketing / Slack / UI]
 
-* UI must show “Draft -> Approve -> Send”
-* No auto-send without approval in v1
 
-> This balances automation with safe control.
+Agentic AI systems pursue goals, reason over context and memory, and execute multi-step workflows autonomously, unlike reactive rule systems.
 
----
+7. Workflow & Process Maps
+Process Map (Text)
+[Ticket Arrival]
+   ↓
+[Intent + Sentiment Analysis]
+   ↓
+[Context Fetch (CRM, paid status, user history)]
+   ↓
+[Score (priority + risk + value)]
+   ↓
+[Plan]
+   ├─ if low risk → auto-reply + resolve
+   ├─ if medium → suggest reply + HITL review
+   └─ if high → escalate + assign
+   ↓
+[Execute Action]
+   ↓
+[Log + Learn]
 
-## **SOP-SUPPORT-005 — Follow-up & SLA Monitoring**
+SOP Examples
 
-**Purpose:**
-Ensure tickets not resolved maintain visibility and trigger reminders when SLA thresholds are broken.
+SOP-SUP-001 (Auto-Reply Criteria)
 
-**Rule:**
+If (intent similarity match > 0.80)
+AND (sentiment not negative)
+AND (customer low risk)
+→ Auto-send generated reply
 
-* If more than `T hours` elapsed since last agent action → escalate priority
 
-> This addresses customer frustration from silence, a major cause of churn.
+SOP-SUP-002 (Escalation)
 
----
+If (issue flagged significant)
+OR (multiple failed auto-replies)
+→ HITL escalate to L2 support
 
-# **SYSTEM DESIGN FOR THIS PROJECT**
+8. Risk & Confidence Formulas (Structured)
+support_priority_score = 
+   (0.30 * sentiment_score)
++  (0.40 * customer_value_score)
++  (0.30 * similarity_to_known_issues)
 
-Your existing architecture supports this nicely — here is the **integration view specific to support triage**:
 
-```
-[Support Channels: Email/Helpdesk API/Slack Webhooks]
-  ↓
-Ingestion API (Hono) → Normalized Ticket Events → Postgres
-  ↓
-Celery Worker → Build DecisionRequest
-  ↓
-FastAPI + LangGraph Graph Executor (SUPPORT SOPs)
-  ↓
-DecisionResponse w/ Intent, Priority, Recommended Actions
-  ↓
-Next.js UI shows escalation + draft replies
-  ↓
-Founder/HITL approval → Execution Adapter (send reply / route ticket)
-  ↓
-Audit logs
-```
+Confidence = inverse of variance in similar historical responses.
 
-This pipeline matches modern agentic automation flows where:
+9. User Stories
+As a CTO,
+I want tickets auto-handled before humans see them,
+so my team can focus on complex tasks.
 
-* **Perception** = ticket ingestion + classification
-* **Decision** = routing, priority, draft
-* **Action** = routing/ticket update & reply upon approval
+As a founder,
+I want only escalations for risky issues,
+so I never overlook urgent customer problems.
 
-This workflow is standard in many advanced AI support systems. ([flowforma.com][6])
+10. KPIs
 
----
+% auto-closed tickets
 
-# **ARCHITECTURE COMPONENTS (Concrete)**
+SLA adherence improvement
 
-| Component              | Role                                                     |
-| ---------------------- | -------------------------------------------------------- |
-| **Hono API**           | Receives external ticket events                          |
-| **Event Normalizer**   | Converts unstructured input into normalized event schema |
-| **Drizzle + Postgres** | Stores normalized ticket events and state                |
-| **Celery + Redis**     | Orchestrates asynchronous SOP runs                       |
-| **LangGraph Nodes**    | Encodes expert triage workflows                          |
-| **FastAPI AI Service** | Evaluates DecisionRequests                               |
-| **Next.js UI**         | Presents escalations and drafts                          |
-| **Execution Adapter**  | Sends replies, updates ticket systems                    |
-| **Observability**      | Logs decisions + actions                                 |
+Time to resolution reduction
 
----
+HITL frequency over time
 
-# **EXAMPLE AGENTIC SOP CODE SNIPPET (LangGraph)**
+11. Dev Plan (Phases)
 
-Below is a **ready-to-paste agent graph** for intent + priority detection:
+Phase 1 – Ingestion & Intent Detection
 
-```python
-# services/ai/graphs/support_triage_graph.py
-from langgraph.graph import StateGraph
+Email / API ingestion
 
-class SupportTriageState(dict):
-    pass
+NLP intent + entity parsing
 
-def classify_intent(state):
-    # parse the text with LLM or classifier
-    text = state["ticket_text"]
-    # example heuristic — replace with LLM call
-    if "billing" in text.lower():
-        state["intent"] = "billing"
-    else:
-        state["intent"] = "general"
-    return state
+Phase 2 – Context & Prioritization
 
-def compute_priority(state):
-    # sentiment and urgency logic
-    sentiment = state.get("sentiment_score", 0.5)
-    # priority heuristic
-    state["priority"] = "high" if sentiment < 0.2 else "normal"
-    return state
+CRM integration
 
-def escalation_gate(state):
-    if state["priority"] == "high":
-        state["decision_state"] = "ESCALATE"
-    else:
-        state["decision_state"] = "CONFIDENT"
-    return state
+Sentiment + value scoring
 
-graph = StateGraph(SupportTriageState)
-graph.add_node("classify_intent", classify_intent)
-graph.add_node("compute_priority", compute_priority)
-graph.add_node("escalation_gate", escalation_gate)
-graph.set_entry_point("classify_intent")
-graph.add_edge("classify_intent", "compute_priority")
-graph.add_edge("compute_priority", "escalation_gate")
-```
+Phase 3 – Auto-Execution & HITL
 
-This is a simplified graph that could be replaced or enhanced with generative intent/sentiment models.
+Auto-reply + escalation flows
 
----
+Interface for decision overrides
 
-# **ROI METRICS YOU CAN PUBLISH**
+Phase 4 – Learning Loop
 
-For your demo & portfolio, measure these:
+Outcome storage
 
-✔ **Time to resolution reduction**
-AI agents typically deliver faster categorizations and routing than humans. ([budibase.com][7])
+Reduced HITL needs
 
-✔ **Percentage of tickets automatically triaged**
-Ratio of tickets classified/routed without human intervention
+12. Architecture & Dev Checklist
 
-✔ **Customer satisfaction (CSAT) proxy**
-Simulated or synthetic test of faster replies
+ Ingestion adapters
 
-✔ **Draft reply acceptance rate**
-How often founders accept AI-generated drafts
+ NLP pipeline
 
-Publishing these metrics in your portfolio will clearly show ROI—not tech for tech’s sake.
+ Prioritization function
 
----
+ Execution API connectors
 
-# **KEY BENEFITS FROM REAL INDUSTRY TRENDS**
+ HITL UI
 
-AI triage and routing are proven profitable at scale:
+ Logging & audit
 
-* AI can **prioritize and route tickets automatically**, making support faster and consistent. ([Help Scout][5])
-* AI automates repetitive tasks and frees humans for complex issues, lowering operational costs and burnout. ([domo.com][1])
-* Sentiment and intent detection improve ticket prioritization and urgency detection compared to manual sorting. ([Twig][4])
-* AI support agents improve customer satisfaction and are becoming mainstream in modern help desks. ([Lindy][8])
-
----
-
-## **WHY THIS PROJECT WILL *LIT UP* YOUR PORTFOLIO**
-
-Unlike generic “AI bots”:
-
-* This project solves a **real, measurable business problem**
-* It uses **agentic workflows (not just LLM replies)**
-* It integrates with **multiple real systems (email, helpdesk)**
-* It demonstrates **stateful automation + HITL control**
-* It scales — you can add multilingual, multimodal support
-
-This is the **kind of real product work** teams show to recruiters, adopters, and investors alike.
-
----
-
-If you want, I can now produce a **ready-to-use repo skeleton** specifically for this support agent project (with modules, API stubs, workflows, and test generation). Just say: **“Support agent repo skeleton”**.
-
-[1]: https://www.domo.com/glossary/customer-service-ai-agents?utm_source=chatgpt.com "Customer Service AI Agents: Types, Benefits & Examples"
-[2]: https://www.sentisum.com/customer-service-analytics/ticket-triage?utm_source=chatgpt.com "Ticket Triage: How to Automate Triage With AI - SentiSum"
-[3]: https://www.v7labs.com/agents/support-triage-automation?utm_source=chatgpt.com "AI Support Triage Agent | Automate Ticket Routing - V7 Go"
-[4]: https://www.twig.so/blog/triaging-customer-support-tickets-with-ai?utm_source=chatgpt.com "Triaging Customer Support Tickets with AI"
-[5]: https://www.helpscout.com/blog/ai-ticket-routing/?utm_source=chatgpt.com "Understanding AI Ticket Routing: Benefits and Challenges"
-[6]: https://www.flowforma.com/blog/ai-customer-service-automation?utm_source=chatgpt.com "AI in Customer Service Automation: Solve Real Support ..."
-[7]: https://budibase.com/blog/ai-agents/ai-ticket-triage/?utm_source=chatgpt.com "AI Ticket Triage | Benefits, Tools & Implementation"
-[8]: https://www.lindy.ai/blog/examples-of-how-you-can-use-ai-to-power-customer-service-in-your-business?utm_source=chatgpt.com "12 Best AI in Customer Service Examples for Businesses ..."
-
+ Metrics & alerts
