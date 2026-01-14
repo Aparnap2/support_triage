@@ -244,25 +244,90 @@ class DecisionResponse(BaseModel):
 # ===========================================
 
 
+class DecisionType(str, Enum):
+    """Decision types per SOP-SUP-001."""
+
+    AUTO_SENT = "auto_sent"
+    HITL = "hitl"
+    ESCALATE = "escalate"
+    FAILED_SAFE = "failed_safe"
+
+
+class DecisionResult(BaseModel):
+    """Decision result with confidence bands per SOP-SUP-001."""
+
+    decision: DecisionType
+    confidence: float  # 0-1
+    risk_score: float  # 0-1
+    risk_factors: dict[str, float] = Field(default_factory=dict)
+    rationale: str
+    should_escalate: bool = False
+    escalation_reasons: list[str] = Field(default_factory=list)
+
+    @property
+    def confidence_band(self) -> str:
+        """Get confidence band label."""
+        if self.confidence >= 0.90:
+            return "high"
+        elif self.confidence >= 0.70:
+            return "medium"
+        return "low"
+
+
+class ContextResult(BaseModel):
+    """Result of context retrieval."""
+
+    customer_tier: str = "free"
+    customer_mrr: float = 0.0
+    is_enterprise: bool = False
+    recent_tickets: list[dict] = Field(default_factory=list)
+    similar_tickets: list[dict] = Field(default_factory=list)
+    blocked_keywords: list[str] = Field(default_factory=list)
+    should_escalate: bool = False
+    escalation_reasons: list[str] = Field(default_factory=list)
+
+
+class ActionResult(BaseModel):
+    """Result of action execution."""
+
+    action_type: str  # "auto_reply", "hitl_created", "escalated", "failed_safe"
+    success: bool
+    payload: dict = Field(default_factory=dict)
+    error: Optional[str] = None
+
+
 class SupportTriageState(BaseModel):
-    """LangGraph state for support triage workflow."""
+    """LangGraph state for support triage workflow (PRD v3.0 spec)."""
 
     # Request tracking
     request_id: str
     ticket: Optional[NormalizedTicket] = None
 
-    # Analysis results
-    intent: Optional[IntentAnalysis] = None
+    # AI Analysis
+    classification: Optional[IntentAnalysis] = None
     sentiment: Optional[SentimentAnalysis] = None
-    priority: Optional[PriorityScore] = None
+
+    # Context (from pgvector + customer store)
+    context: Optional[ContextResult] = None
+
+    # Decision (per SOP-SUP-001 confidence bands)
+    decision: Optional[DecisionResult] = None
+
+    # Action
+    action: Optional[ActionResult] = None
 
     # Routing
     routing_decision: Optional[RoutingDecision] = None
     draft_reply: Optional[DraftReply] = None
 
+    # Audit fields per PRD spec
+    step_logs: list[dict] = Field(default_factory=list)
+    errors: list[dict] = Field(default_factory=list)
+    timings: dict[str, int] = Field(default_factory=dict)
+
     # State tracking
     current_step: str = "start"
-    decision_state: str = "pending"  # pending, confident, escalate
+    decision_state: str = "pending"  # pending, confident, escalate, error
     error: Optional[str] = None
 
     # Metadata
@@ -271,3 +336,24 @@ class SupportTriageState(BaseModel):
 
     class Config:
         extra = "allow"
+
+    def add_step_log(self, step: str, data: dict) -> None:
+        """Add a step log entry."""
+        self.step_logs.append({
+            "step": step,
+            "timestamp": datetime.utcnow().isoformat(),
+            "data": data,
+        })
+
+    def add_error(self, step: str, error: str, recoverable: bool = True) -> None:
+        """Add an error entry."""
+        self.errors.append({
+            "step": step,
+            "error": error,
+            "recoverable": recoverable,
+            "timestamp": datetime.utcnow().isoformat(),
+        })
+
+    def add_timing(self, step: str, duration_ms: int) -> None:
+        """Add timing for a step."""
+        self.timings[step] = duration_ms
