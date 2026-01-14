@@ -1,5 +1,5 @@
 # Models
-from models.ticket import (
+from support_ops_ai.models.ticket import (
     TicketSource,
     TicketStatus,
     TicketPriority,

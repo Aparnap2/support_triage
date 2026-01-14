@@ -6,7 +6,7 @@ Provides:
 - Episodic memory for customer interactions
 """
 
-from typing import Optional, list
+from typing import Optional, List
 from datetime import datetime
 from dataclasses import dataclass
 from enum import Enum
@@ -410,7 +410,7 @@ class KnowledgeGraphService:
 
 
 # Import settings at module level
-from config import settings
+from support_ops_ai.config import settings
 
 
 # Singleton instance

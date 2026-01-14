@@ -1,0 +1,89 @@
+# SupportOps AI Docker Compose
+# One-command run for development
+
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: support_ops_postgres
+    environment:
+      POSTGRES_USER: support_ops
+      POSTGRES_PASSWORD: support_ops_dev
+      POSTGRES_DB: support_ops
+    ports:
+      - "5433:5432"  # Host:Container mapping
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./ai-service/src/db/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U support_ops -d support_ops"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis (optional, for caching)
+  redis:
+    image: redis:7-alpine
+    container_name: support_ops_redis
+    ports:
+      - "6380:6379"  # Host:Container mapping (avoiding 6379)
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Application
+  api:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: support_ops_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432  # Internal port inside container network
+      - DATABASE_USER=support_ops
+      - DATABASE_PASSWORD=support_ops_dev
+      - DATABASE_NAME=support_ops
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379  # Internal port inside container network
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - FRESHDESK_API_KEY=${FRESHDESK_API_KEY}
+      - HUBSPOT_API_KEY=${HUBSPOT_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./ai-service:/app
+
+  # Streamlit Dashboard
+  streamlit:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile.streamlit
+    container_name: support_ops_streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432  # Internal port inside container network
+      - DATABASE_USER=support_ops
+      - DATABASE_PASSWORD=support_ops_dev
+      - DATABASE_NAME=support_ops
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./ai-service:/app
+
+volumes:
+  postgres_data:
+  redis_data:

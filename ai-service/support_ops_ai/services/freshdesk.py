@@ -5,8 +5,8 @@ import base64
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
-from .config import settings, get_freshdesk_url
-from .models.ticket import (
+from support_ops_ai.config import settings, get_freshdesk_url
+from support_ops_ai.models.ticket import (
     RawTicketInput,
     NormalizedTicket,
     TicketSource,

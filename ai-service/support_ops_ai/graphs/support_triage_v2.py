@@ -20,7 +20,7 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 import structlog
 
-from models.ticket import (
+from support_ops_ai.models.ticket import (
     SupportTriageState,
     IntentAnalysis,
     SentimentAnalysis,
@@ -31,18 +31,18 @@ from models.ticket import (
     SentimentType,
     TicketPriority,
 )
-from config import settings
-from services.hubspot import get_customer_by_email
-from services.customer_risk import (
+from support_ops_ai.config import settings
+from support_ops_ai.services.hubspot import get_customer_by_email
+from support_ops_ai.services.customer_risk import (
     customer_risk_service,
     BusinessRiskFactors,
     SentimentRiskFactors,
     OperationalRiskFactors,
 )
-from services.knowledge_graph import knowledge_graph_service
-from sops.auto_reply import auto_reply_checker, AutoReplyContext
-from sops.crm_update import crm_update_executor, CrmAction
-from sops.bug_creation import bug_creation_executor, BugCreationCriteria
+from support_ops_ai.services.knowledge_graph import knowledge_graph_service
+from support_ops_ai.sops.auto_reply import auto_reply_checker, AutoReplyContext
+from support_ops_ai.sops.crm_update import crm_update_executor, CrmAction
+from support_ops_ai.sops.bug_creation import bug_creation_executor, BugCreationCriteria
 
 
 logger = structlog.get_logger(__name__)

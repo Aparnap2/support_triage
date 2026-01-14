@@ -14,7 +14,12 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Database
-    database_url: str = "postgresql://postgres:postgres@localhost:5432/support_triage"
+    database_url: str = "postgresql://support_ops:support_ops_dev@localhost:5433/support_ops"
+    database_host: str = "localhost"
+    database_port: int = 5433
+    database_user: str = "support_ops"
+    database_password: str = "support_ops_dev"
+    database_name: str = "support_ops"
 
     # Redis (Celery broker)
     redis_url: str = "redis://localhost:6379/0"
@@ -28,6 +33,10 @@ class Settings(BaseSettings):
     freshdesk_domain: str = ""
     freshdesk_api_key: str = ""
     freshdesk_webhook_secret: Optional[str] = None
+
+    # HubSpot
+    hubspot_access_token: str = ""
+    hubspot_portal_id: str = ""
 
     # Gmail / Email
     gmail_client_id: str = ""

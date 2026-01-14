@@ -14,7 +14,7 @@ from enum import Enum
 import httpx
 from pydantic import BaseModel
 
-from config import settings
+from support_ops_ai.config import settings
 
 
 class Tier(str, Enum):

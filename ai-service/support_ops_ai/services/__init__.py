@@ -1,7 +1,7 @@
 # Services
-from services.freshdesk import FreshdeskService, freshdesk_service
-from services.hubspot import HubSpotService, hubspot_service, get_customer_by_email, CustomerData
-from services.customer_risk import (
+from support_ops_ai.services.freshdesk import FreshdeskService, freshdesk_service
+from support_ops_ai.services.hubspot import HubSpotService, hubspot_service, get_customer_by_email, CustomerData
+from support_ops_ai.services.customer_risk import (
     CustomerRiskService,
     customer_risk_service,
     RiskAssessment,
@@ -9,20 +9,20 @@ from services.customer_risk import (
     SentimentRiskFactors,
     OperationalRiskFactors,
 )
-from services.knowledge_graph import (
+from support_ops_ai.services.knowledge_graph import (
     KnowledgeGraphService,
     knowledge_graph_service,
     SimilarTicket,
     KnownIssue,
 )
-from services.bug_creator import (
+from support_ops_ai.services.bug_creator import (
     BugCreatorService,
     bug_creator_service,
     BugTicketData,
     BugTicketResult,
     BugIntegration,
 )
-from services.outcome_tracker import (
+from support_ops_ai.services.outcome_tracker import (
     OutcomeTracker,
     outcome_tracker,
     FeedbackRecord,
